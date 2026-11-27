@@ -278,7 +278,7 @@ function Login({ onLogin }) {
     React.createElement('div', { className: 'login-box' },
       React.createElement('div', { className: 'login-logo' },
         React.createElement('div', { className: 'login-icon' }, '🏫'),
-        React.createElement('h1', null, '多元職能推廣協會資訊系統V9.4.9'),
+        React.createElement('h1', null, '多元職能推廣協會資訊系統V10.0.3'),
         React.createElement('p', null, 'MCEEA Information System')
       ),
       !showForgot
@@ -1195,7 +1195,15 @@ function CheckSettingsPanel({ user, isAdmin }) {
           React.createElement('input', { type: 'checkbox', checked: cfg.reminder_enabled, disabled: busy === 'rem', style: { width: 'auto' },
             onChange: e => run('rem', 'saveCheckSettings', { reminder_enabled: e.target.checked }, e.target.checked ? '已啟用隔日提醒' : '已關閉隔日提醒') }),
           React.createElement('span', null, `隔日 ${cfg.reminder_time} 起，若有教室未填報課後檢查，登入時自動發佈公告提醒`)
-        )
+        ),
+        React.createElement('div', { className: 'divider' }),
+        React.createElement('label', { className: 'flex gap-2 items-center', style: { cursor: 'pointer' } },
+          React.createElement('input', { type: 'checkbox', checked: cfg.daily_report_enabled, disabled: busy === 'rpt', style: { width: 'auto' },
+            onChange: e => run('rpt', 'saveCheckSettings', { daily_report_enabled: e.target.checked }, e.target.checked ? '已啟用每日報表' : '已關閉每日報表') }),
+          React.createElement('span', null, '平日每晚 19:00 將當日交接事項與課後檢查製成 PDF，Email 寄給主管')
+        ),
+        React.createElement('button', { className: 'btn btn-ghost', style: { marginTop: 10 }, disabled: busy === 'sendrpt',
+          onClick: () => { if (window.confirm('立即將今日報表寄給所有主管？')) run('sendrpt', 'sendDailyReportNow', {}, r => `已寄出 ${r.date} 報表給 ${r.recipients} 位主管`); } }, busy === 'sendrpt' ? '寄送中...' : '📧 立即寄送今日報表')
       )),
     React.createElement('button', { className: 'btn btn-ghost btn-full', onClick: load, disabled: loading }, loading ? '更新中...' : '🔄 重新整理')
   );
