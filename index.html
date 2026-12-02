@@ -278,7 +278,7 @@ function Login({ onLogin }) {
     React.createElement('div', { className: 'login-box' },
       React.createElement('div', { className: 'login-logo' },
         React.createElement('div', { className: 'login-icon' }, '🏫'),
-        React.createElement('h1', null, '多元職能推廣協會資訊系統V10.0.3'),
+        React.createElement('h1', null, '多元職能推廣協會資訊系統'),
         React.createElement('p', null, 'MCEEA Information System')
       ),
       !showForgot
@@ -1075,6 +1075,7 @@ function CheckSettingsPanel({ user, isAdmin }) {
   const [roomTimes, setRoomTimes] = useState({});
   const [roomDefs, setRoomDefs] = useState({});
   const [defTime, setDefTime] = useState('');
+  const [rptTime, setRptTime] = useState('19:00');
   const [batch, setBatch] = useState({ from: '', to: '', time: '16:40', room: '' });
   const WD = ['日','一','二','三','四','五','六'];
 
@@ -1085,7 +1086,7 @@ function CheckSettingsPanel({ user, isAdmin }) {
       api('getAfterCheckOverview', { user_id: user.id, days: 7 })
     ]);
     setLoading(false);
-    if (c.success) { setCfg(c); setRoomTimes(Object.fromEntries(c.classrooms.map(r => [r.id, r.today_time]))); setRoomDefs(Object.fromEntries(c.classrooms.map(r => [r.id, r.default_time || '']))); setDefTime(c.default_time); setBatch(b => ({ ...b, from: b.from || c.today, to: b.to || c.today, time: c.default_time })); }
+    if (c.success) { setCfg(c); setRoomTimes(Object.fromEntries(c.classrooms.map(r => [r.id, r.today_time]))); setRoomDefs(Object.fromEntries(c.classrooms.map(r => [r.id, r.default_time || '']))); setDefTime(c.default_time); setRptTime(c.report_time); setBatch(b => ({ ...b, from: b.from || c.today, to: b.to || c.today, time: c.default_time })); }
     else setMsg({ type: 'error', text: c.message || '載入失敗' });
     if (o.success) setOverview(o.data || []);
   }
@@ -1200,8 +1201,14 @@ function CheckSettingsPanel({ user, isAdmin }) {
         React.createElement('label', { className: 'flex gap-2 items-center', style: { cursor: 'pointer' } },
           React.createElement('input', { type: 'checkbox', checked: cfg.daily_report_enabled, disabled: busy === 'rpt', style: { width: 'auto' },
             onChange: e => run('rpt', 'saveCheckSettings', { daily_report_enabled: e.target.checked }, e.target.checked ? '已啟用每日報表' : '已關閉每日報表') }),
-          React.createElement('span', null, '平日每晚 19:00 將當日交接事項與課後檢查製成 PDF，Email 寄給主管')
+          React.createElement('span', null, '平日自動將當日交接事項與課後檢查製成 PDF，Email 寄給主管')
         ),
+        React.createElement('div', { className: 'flex gap-2 items-center', style: { marginTop: 8 } },
+          React.createElement('span', { style: { flexShrink: 0 } }, '寄送時間'),
+          React.createElement('input', { type: 'time', value: rptTime, onChange: e => setRptTime(e.target.value), style: { flex: 1 } }),
+          React.createElement('button', { className: 'btn btn-primary', disabled: busy === 'rt' || !rptTime || rptTime === cfg.report_time, onClick: () => run('rt', 'saveCheckSettings', { report_time: rptTime }, '已更新報表寄送時間') }, '儲存')
+        ),
+        React.createElement('p', { className: 'text-sm text-muted', style: { marginTop: 6 } }, '系統每小時檢查一次，到達設定時間後的整點內會寄出；錯過會於之後補寄。' + (cfg.last_report ? '最近一次寄出：' + cfg.last_report.sent_at : '尚未寄出過（若超過設定時間仍沒寄出，請確認已在 Apps Script 執行 setupDailyReportTrigger）。')),
         React.createElement('button', { className: 'btn btn-ghost', style: { marginTop: 10 }, disabled: busy === 'sendrpt',
           onClick: () => { if (window.confirm('立即將今日報表寄給所有主管？')) run('sendrpt', 'sendDailyReportNow', {}, r => `已寄出 ${r.date} 報表給 ${r.recipients} 位主管`); } }, busy === 'sendrpt' ? '寄送中...' : '📧 立即寄送今日報表')
       )),
