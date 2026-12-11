@@ -279,7 +279,7 @@ function Login({ onLogin }) {
       React.createElement('div', { className: 'login-logo' },
         React.createElement('div', { className: 'login-icon' }, '🏫'),
         React.createElement('h1', null, '多元職能推廣協會資訊系統'),
-        React.createElement('p', null, 'MCEEA Information System v13.0.1')
+        React.createElement('p', null, 'MCEEA Information System')
       ),
       !showForgot
         ? React.createElement('div', null,
@@ -1076,8 +1076,7 @@ function CheckSettingsPanel({ user, isAdmin }) {
   const [roomDefs, setRoomDefs] = useState({});
   const [defTime, setDefTime] = useState('');
   const [rptTime, setRptTime] = useState('19:00');
-  const [rptSections, setRptSections] = useState([]);
-  const [rptRoles, setRptRoles] = useState([]);
+  const [rptCfg, setRptCfg] = useState({});
   const [batch, setBatch] = useState({ from: '', to: '', time: '16:40', room: '' });
   const WD = ['日','一','二','三','四','五','六'];
 
@@ -1088,7 +1087,7 @@ function CheckSettingsPanel({ user, isAdmin }) {
       api('getAfterCheckOverview', { user_id: user.id, days: 7 })
     ]);
     setLoading(false);
-    if (c.success) { setCfg(c); setRoomTimes(Object.fromEntries(c.classrooms.map(r => [r.id, r.today_time]))); setRoomDefs(Object.fromEntries(c.classrooms.map(r => [r.id, r.default_time || '']))); setDefTime(c.default_time); setRptTime(c.report_time); setRptSections(c.report_sections || []); setRptRoles(c.report_roles || []); setBatch(b => ({ ...b, from: b.from || c.today, to: b.to || c.today, time: c.default_time })); }
+    if (c.success) { setCfg(c); setRoomTimes(Object.fromEntries(c.classrooms.map(r => [r.id, r.today_time]))); setRoomDefs(Object.fromEntries(c.classrooms.map(r => [r.id, r.default_time || '']))); setDefTime(c.default_time); setRptTime(c.report_time); setRptCfg(c.report_config || {}); setBatch(b => ({ ...b, from: b.from || c.today, to: b.to || c.today, time: c.default_time })); }
     else setMsg({ type: 'error', text: c.message || '載入失敗' });
     if (o.success) setOverview(o.data || []);
   }
@@ -1212,19 +1211,23 @@ function CheckSettingsPanel({ user, isAdmin }) {
         ),
         React.createElement('p', { className: 'text-sm text-muted', style: { marginTop: 6 } }, '系統每小時檢查一次，到達設定時間後的整點內會寄出；錯過會於之後補寄。' + (rptTime < cfg.deadline ? '⚠ 課後檢查 ' + cfg.deadline + ' 才截止，早於此時間寄出的報表會漏掉之後才填的課後檢查，建議設為 ' + cfg.deadline + ' 之後。' : '') + (cfg.last_report ? '最近一次寄出：' + cfg.last_report.sent_at : '尚未寄出過（若超過設定時間仍沒寄出，請確認已在 Apps Script 執行 setupDailyReportTrigger）。')),
         React.createElement('div', { style: { marginTop: 12 } },
-          React.createElement('label', null, '報表內容（勾選要放進報表的項目）'),
-          (cfg.section_defs || []).map(d => React.createElement('label', { key: d.key, className: 'flex gap-2 items-center', style: { cursor: 'pointer', padding: '3px 0' } },
-            React.createElement('input', { type: 'checkbox', style: { width: 'auto' }, checked: rptSections.includes(d.key),
-              onChange: e => setRptSections(a => e.target.checked ? [...a, d.key] : a.filter(x => x !== d.key)) }),
-            React.createElement('span', null, d.label))),
-          React.createElement('label', { style: { marginTop: 8, display: 'block' } }, '傳送對象（依身分）'),
-          (cfg.role_defs || []).map(d => React.createElement('label', { key: d.key, className: 'flex gap-2 items-center', style: { cursor: 'pointer', padding: '3px 0' } },
-            React.createElement('input', { type: 'checkbox', style: { width: 'auto' }, checked: rptRoles.includes(d.key),
-              onChange: e => setRptRoles(a => e.target.checked ? [...a, d.key] : a.filter(x => x !== d.key)) }),
-            React.createElement('span', null, d.label))),
-          React.createElement('button', { className: 'btn btn-primary', style: { marginTop: 8 }, disabled: busy === 'rptcfg' || rptSections.length === 0 || rptRoles.length === 0,
-            onClick: () => run('rptcfg', 'saveCheckSettings', { report_sections: rptSections, report_roles: rptRoles }, '已更新報表內容與傳送對象') }, busy === 'rptcfg' ? '儲存中...' : '儲存報表內容與對象'),
-          React.createElement('p', { className: 'text-sm text-muted', style: { marginTop: 4 } }, '需至少勾選一個項目與一種身分；只有已啟用且有 Email 的帳號會收到。')
+          React.createElement('label', null, '各身分收到的報表內容（沒勾任何項目的身分不會收到）'),
+          React.createElement('div', { style: { overflowX: 'auto' } },
+            React.createElement('table', { style: { width: '100%', borderCollapse: 'collapse', fontSize: 13, marginTop: 6 } },
+              React.createElement('thead', null, React.createElement('tr', null,
+                React.createElement('th', { style: { textAlign: 'left', padding: '6px 4px' } }, '身分'),
+                (cfg.section_defs || []).map(d => React.createElement('th', { key: d.key, style: { padding: '6px 4px', textAlign: 'center', whiteSpace: 'nowrap' } }, d.label)))),
+              React.createElement('tbody', null, (cfg.role_defs || []).map(r => React.createElement('tr', { key: r.key, style: { borderTop: '1px solid var(--border)' } },
+                React.createElement('td', { style: { padding: '8px 4px', fontWeight: 600, whiteSpace: 'nowrap' } }, r.label),
+                (cfg.section_defs || []).map(d => React.createElement('td', { key: d.key, style: { textAlign: 'center' } },
+                  React.createElement('input', { type: 'checkbox', style: { width: 'auto' }, 'aria-label': r.label + ' ' + d.label, checked: (rptCfg[r.key] || []).includes(d.key),
+                    onChange: e => setRptCfg(m => { const cur = m[r.key] || []; return { ...m, [r.key]: e.target.checked ? [...cur, d.key] : cur.filter(x => x !== d.key) }; }) }))
+                ))))
+            )
+          ),
+          React.createElement('button', { className: 'btn btn-primary', style: { marginTop: 8 }, disabled: busy === 'rptcfg' || !Object.values(rptCfg).some(a => a && a.length),
+            onClick: () => run('rptcfg', 'saveCheckSettings', { report_config: rptCfg }, '已更新各身分的報表內容') }, busy === 'rptcfg' ? '儲存中...' : '儲存報表內容'),
+          React.createElement('p', { className: 'text-sm text-muted', style: { marginTop: 4 } }, '內容相同的身分會合併成同一封信；只有已啟用且有 Email 的帳號會收到。')
         ),
         React.createElement('button', { className: 'btn btn-ghost', style: { marginTop: 10 }, disabled: busy === 'sendrpt',
           onClick: () => { if (window.confirm('立即將今日報表寄給所有主管？')) run('sendrpt', 'sendDailyReportNow', {}, r => `已寄出 ${r.date} 報表給 ${r.recipients} 位主管`); } }, busy === 'sendrpt' ? '寄送中...' : '📧 立即寄送今日報表')
